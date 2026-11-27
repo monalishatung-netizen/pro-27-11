@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8">
+  <style>
+    body {
+      width: 320px;
+      padding: 15px;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background-color: #f8f9fa;
+      margin: 0;
+      color: #202124;
+    }
+    h3 {
+      margin: 0 0 10px 0;
+      font-size: 16px;
+      color: #1a73e8;
+      text-align: center;
+    }
+    .box {
+      background: #fff;
+      padding: 10px;
+      border-radius: 8px;
+      border: 1px solid #dadce0;
+      margin-bottom: 10px;
+    }
+    label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      margin-bottom: 5px;
+      color: #3c4043;
+    }
+    input[type="file"] {
+      width: 100%;
+      font-size: 12px;
+    }
+    .hint {
+      font-size: 11px;
+      color: #5f6368;
+      margin-top: 5px;
+      line-height: 1.4;
+    }
+    select {
+      width: 100%;
+      padding: 6px;
+      border-radius: 5px;
+      border: 1px solid #dadce0;
+      font-size: 13px;
+      background: #fff;
+    }
+    button {
+      width: 100%;
+      padding: 10px;
+      background-color: #188038;
+      color: white;
+      border: none;
+      border-radius: 6px;
+      font-size: 14px;
+      font-weight: bold;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    button:hover:not(:disabled) {
+      background-color: #137333;
+    }
+    button:disabled {
+      background-color: #9aa0a6;
+      cursor: not-allowed;
+    }
+    #detectedInfo {
+      font-size: 12px;
+      color: #1967d2;
+      background: #e8f0fe;
+      padding: 6px 8px;
+      border-radius: 5px;
+      margin-bottom: 10px;
+      display: none;
+    }
+    #status {
+      margin-top: 10px;
+      font-size: 12px;
+      line-height: 1.5;
+    }
+    .unmatched-list {
+      margin-top: 6px;
+      max-height: 80px;
+      overflow-y: auto;
+      background: #fce8e6;
+      color: #c5221f;
+      padding: 6px;
+      border-radius: 4px;
+      font-size: 11px;
+    }
+  </style>
+  <link rel="stylesheet" href="../bsp-modern.css">
+</head>
+<body>
+  <h3>📊 Excel / CSV Smart Marks Filler</h3>
+
+  <div class="box">
+    <label for="excelFile">১. আপনার Excel (.xlsx বা .csv) ফাইল দিন:</label>
+    <input type="file" id="excelFile" accept=".xlsx, .csv, .txt" />
+    <div class="hint">টিপস: সরাসরি <b>.xlsx</b> অথবা Excel থেকে <b>Save As &rarr; CSV</b> ফাইল দিন। (১ম কলাম: Name, পরের কলামগুলো: Subject)</div>
+  </div>
+
+  <div id="detectedInfo"></div>
+
+  <div class="box" id="subjectBox" style="display:none;">
+    <label for="subjectSelect">২. সাবজেক্ট (কলাম) নিশ্চিত করুন:</label>
+    <select id="subjectSelect"></select>
+  </div>
+
+  <button id="fillBtn" disabled>নম্বর বসান (Fill Marks)</button>
+  <div id="status"></div>
+
+  <div class="box" id="createExcelBox">
+    <label>৩. Portal থেকে ছাত্রছাত্রীর তালিকা নিয়ে Excel তৈরি</label>
+    <button id="createExcelBtn" type="button">বর্তমান Class / Section থেকে তালিকা নিন</button>
+    <div class="hint">Class, Roll No. ও Student Name কলাম তৈরি হবে।</div>
+  </div>
+
+  <div class="box" id="subjectManagerBox">
+    <label>৪. Subject Manager</label>
+    <div style="display:flex;gap:6px"><input id="newSubjectName" placeholder="নতুন Subject-এর নাম" style="min-width:0;flex:1"><button id="addSubjectBtn" type="button" style="width:auto;padding:8px 12px">যোগ</button></div>
+    <div id="subjectManagerList" class="hint">Excel তৈরি বা Import করার পর Subject যোগ করতে পারবেন।</div>
+  </div>
+
+  <div class="box" id="entryBox">
+    <label>৫. Marks Entry / Smart Resume</label>
+    <div id="resumeInfo" class="hint">এখনও কোনো কাজ সংরক্ষিত নেই।</div>
+    <div style="display:flex;gap:6px;margin-top:7px">
+      <button id="undoBtn" type="button" disabled>↶ Undo</button>
+      <button id="redoBtn" type="button" disabled>↷ Redo</button>
+    </div>
+    <div style="display:flex;gap:6px;margin-top:7px">
+      <button id="voiceFillBtn" type="button">🎙 Voice Fill</button>
+      <button id="printExportBtn" type="button">PDF / Print</button>
+    </div>
+    <div style="display:flex;gap:6px;margin-top:7px">
+      <button id="csvExportBtn" type="button">CSV Export</button>
+      <button id="excelExportBtn" type="button">Excel Export</button>
+      <button id="scanFillBtn" type="button">📷 Scan Fill</button>
+    </div>
+    <input id="scanPhotoInput" type="file" accept="image/*" capture="environment" style="display:none">
+    <div id="scanReview" style="display:none;margin-top:8px">
+      <img id="scanPreview" alt="Captured marks" style="width:100%;max-height:130px;object-fit:contain;border-radius:8px;background:#eef3fa">
+      <label for="scanMarkValue" style="margin-top:6px">ছবির নম্বরটি যাচাই করে লিখুন</label>
+      <input id="scanMarkValue" inputmode="decimal" placeholder="যেমন ১৮" style="width:100%;box-sizing:border-box">
+      <button id="applyScanMarkBtn" type="button" style="margin-top:6px">নির্বাচিত ঘরে নম্বর বসান</button>
+    </div>
+    <div class="hint">Voice উদাহরণ: “Roll 27 Bengali 19”। ছবি থেকে স্বয়ংক্রিয় handwriting OCR এই সংস্করণে সক্রিয় নয়; ভুল নম্বর এড়াতে ছবি দেখে নম্বর নিশ্চিত করতে হবে।</div>
+  </div>
+  <div class="box" id="marksGridBox" style="display:none">
+    <label>Marks Sheet</label>
+    <div id="marksGrid" style="overflow:auto;max-height:240px"></div>
+  </div>
+  <div class="box" id="historyBox" style="display:none">
+    <label>History</label><div id="historyList" class="hint"></div>
+  </div>
+
+  <script src="xlsx-lite.js"></script>
+  <script src="popup.js"></script>
+  <script src="excel-advanced.js"></script>
+</body>
+</html>
